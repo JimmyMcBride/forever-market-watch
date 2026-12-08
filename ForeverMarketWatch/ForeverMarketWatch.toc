@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: Forever Market Watch
+## Notes: US Normal Alliance market intelligence. Data: auctionhouse.tk.gg / Blizzard Battle.net API.
+## Version: 0.1.0
+## SavedVariables: FMWSettings
+MarketData.lua
+MarketWatch.lua

@@ -1,0 +1,10 @@
+{
+  "watch": ["Small Flame Sac", "Raptor Flesh", "Red Tiger Meat", "Thick Leather", "Rugged Leather", "Heavy Scorpid Scale", "Heavy Leather", "Worn Dragonscale", "Elemental Air", "Elemental Fire", "Elemental Earth", "Elemental Water", "Breath of Wind", "Light Feather", "Greater Fire Protection Potion"],
+  "alert_hourly_pct": 20,
+  "alert_daily_pct": 30,
+  "min_depth5": 5,
+  "min_inferred_sales24": 20,
+  "max_snapshot_age_minutes": 120,
+  "desktop_notifications": true,
+  "auction_cut": 0.05
+}

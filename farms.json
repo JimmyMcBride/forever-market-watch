@@ -1,0 +1,6 @@
+[
+  {"name":"Riverglades dragonkin (example, partial)","yields_per_hour":{"Small Flame Sac":24.3},"vendor_gold_per_hour":0,"partial":true,"note":"Illustrative only: 173.6 kills/h x assumed 14% sac rate. Add observed skinning, vendor and other loot yields; not a full farm estimate."},
+  {"name":"Arathi elementals","yields_per_hour":{},"partial":true,"note":"Enter measured Elemental Air per hour after a test."},
+  {"name":"Desolace turtles","yields_per_hour":{},"partial":true,"note":"Enter measured leather, meat and vendor yields."},
+  {"name":"Dustwallow raptors","yields_per_hour":{},"partial":true,"note":"Enter measured Raptor Flesh and other loot yields."}
+]
