@@ -1,0 +1,11 @@
+name: Beta feedback
+description: Tell us what worked and what got in your way
+title: "[Feedback] "
+body:
+  - type: textarea
+    id: experience
+    attributes:
+      label: What were you trying to do?
+      description: Include the addon version, whether you use Companion and one change that would help. Omit personal information, character names and saved files.
+    validations:
+      required: true

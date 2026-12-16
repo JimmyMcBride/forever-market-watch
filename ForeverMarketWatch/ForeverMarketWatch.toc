@@ -1,7 +1,23 @@
 ## Interface: 16001
 ## Title: Forever Market Watch
-## Notes: US Normal Alliance market intelligence. Data: auctionhouse.tk.gg / Blizzard Battle.net API.
-## Version: 0.1.0
-## SavedVariables: FMWSettings
+## Notes: Live auction prices, scans and watchlists. Optional US Normal Alliance data from auctionhouse.tk.gg.
+## Version: 0.6.5
+## IconTexture: Interface\AddOns\ForeverMarketWatch\Media\Icon
+## OptionalDeps: EllesmereUI
+## SavedVariables: FMWSettings, FMWWatchlist, FMWTransactions, FMWPrices, FMWLocalHistory
 MarketData.lua
+PriceHistoryData.lua
+Watchlist.lua
+Pricing.lua
+Companion.lua
+LocalHistory.lua
+Alerts.lua
+Scan.lua
+PriceView.lua
+LivePrice.lua
+PriceHistory.lua
+PricingAPI.lua
 MarketWatch.lua
+Transactions.lua
+TransactionsView.lua
+AuctionTab.lua

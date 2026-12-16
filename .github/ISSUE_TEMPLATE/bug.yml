@@ -1,0 +1,28 @@
+name: Report a Market Watch bug
+description: Prices, scans, watchlists, history, transactions or setup
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Never upload SavedVariables, generated Lua files, logs, webhooks, credentials or account paths. Crop names, chat and coordinates out of screenshots.
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: List your steps, expected result and what actually happened. Include whether the issue survives a restart.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Setup
+      description: Addon version, Forever build, operating system, optional companion version and other AH addons. Skip names and server details.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Optional support line
+      description: Copy only the output of /fmw diagnostics. If it cannot run, provide the first redacted error line instead.
+      render: text
