@@ -121,3 +121,66 @@ jobs:
           gh release create "$TAG" --target "$GITHUB_SHA" "${mode[@]}" --prerelease --latest=false \
             --title "Forever Market Watch ${TAG#v} beta" --notes-file notes.md \
             "$zip" "$zip.sha256" release.json
+
+  catalog:
+    name: Publish Beta to ${{ matrix.host }}
+    needs: [verify, release]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.verify.outputs.tag != '' && github.repository == 'JimmyMcBride/forever-market-watch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [CurseForge, Wago]
+    env:
+      TAG: ${{ needs.verify.outputs.tag }}
+      PATCH: '1.60.1'
+    steps:
+      - name: Verify the published GitHub ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          zip="ForeverMarketWatch-${TAG#v}.zip"
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$zip" -p "$zip.sha256"
+          digest=$(cut -d ' ' -f1 "$zip.sha256")
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          echo "$digest  $zip" | sha256sum -c -
+          echo "ZIP=$zip" >> "$GITHUB_ENV"
+          echo "NOTES=Rolling beta $TAG for WoW Forever $PATCH. Build https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA" >> "$GITHUB_ENV"
+      - name: Upload to CurseForge for automatic publication after approval
+        if: matrix.host == 'CurseForge'
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${CF_API_TOKEN:?Missing CF_API_TOKEN}"
+          api=https://wow.curseforge.com/api
+          auth="X-Api-Token: $CF_API_TOKEN"
+          version=$(curl -fsS --retry 2 -H "$auth" "$api/game/versions" |
+            jq -er --arg patch "$PATCH" 'map(select(.name == $patch)) |
+              if length == 1 then .[0].id | numbers else error("Expected one matching Forever patch") end')
+          metadata=$(jq -cn --argjson version "$version" --arg notes "$NOTES" \
+            '{gameVersions:[$version], releaseType:"beta", isMarkedForManualRelease:false,
+              changelog:$notes, changelogType:"text"}')
+          curl -fsS -H "$auth" --form-string "metadata=$metadata" -F "file=@$ZIP" \
+            "$api/projects/1879966/upload-file" | jq -e '.id | numbers'
+      - name: Upload to Wago
+        if: matrix.host == 'Wago'
+        env:
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${WAGO_API_TOKEN:?Missing WAGO_API_TOKEN}"
+          api=https://addons.wago.io/api
+          # Wago silently substitutes a live patch for an unknown patch.
+          curl -fsS --retry 2 "$api/data/game" | jq -e --arg patch "$PATCH" '.patches.forever | index($patch) != null'
+          metadata=$(jq -cn --arg patch "$PATCH" --arg version "${TAG#v}" --arg notes "$NOTES" \
+            '{supported_forever_patches:[$patch], stability:"beta", label:$version, changelog:$notes}')
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $WAGO_API_TOKEN" \
+            -H 'Accept: application/json' --form-string "metadata=$metadata" -F "file=@$ZIP" \
+            "$api/projects/Q6aqjP6W/version")
+          echo "Wago returned HTTP $status"
+          test "$status" = 201

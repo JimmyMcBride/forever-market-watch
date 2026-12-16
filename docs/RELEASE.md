@@ -10,6 +10,10 @@ Every successful push or merge to main publishes a GitHub prerelease. Pull reque
 
 The source TOC sets the minimum version. CI queues releases, selects the next unused numeric patch when needed, and stamps an isolated archive before testing. The ZIP, runtime version, checksum, release.json and release title belong to that build. A rerun of a tagged commit produces no new publication. Use the installable ZIP, since GitHub source archives retain the baseline version. Keep the same folder name. Never replace assets under an existing version.
 
+After a main release, independent GitHub Actions jobs download and verify that release ZIP before uploading it as a Forever 1.60.1 beta to CurseForge project `1879966` and Wago project `Q6aqjP6W`. CurseForge publishes after moderation. Configure repository secrets `CF_API_TOKEN` and `WAGO_API_TOKEN` for the respective author accounts. Keep these credentials out of source and logs.
+
+If a catalog job fails, check the host for the exact version first. Retry only the failed job if the file is absent. Wago allows duplicate labels. Never rerun a successful upload to recover another host. A green upload confirms submission only. Verify the public listing and download separately.
+
 The manual review instructions below apply to separately submitted releases and listings. Reserve a new version for manual drafts.
 
 ## Prepare a candidate
