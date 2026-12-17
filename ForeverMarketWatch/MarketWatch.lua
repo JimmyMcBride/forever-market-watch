@@ -254,6 +254,7 @@ local function chooseRemoval(item, target)
         selectCallbackByIndex = true, timeout = 0, whileDead = true, hideOnEscape = true,
         OnButton1 = function(_, data) removeWatch(data.item, data.group) end,
         OnButton2 = function(_, data) removeWatch(data.item) end,
+        OnButton3 = function(dialog) dialog:Hide() end,
     }
     StaticPopup_Show(which, safeText(item.name), safeText(target.name), { item = item, group = target })
 end

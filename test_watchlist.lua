@@ -17,13 +17,15 @@ CANCEL = "Cancel"
 local popup
 function StaticPopup_Show(which, name, group, data)
     popup = { dialog = assert(StaticPopupDialogs[which]), name = name, group = group, data = data }
+    function popup:Hide() popup = nil end
 end
 local function decide(index)
     local dialog = popup.dialog
     assert(dialog.selectCallbackByIndex and dialog.hideOnEscape and dialog.button3 == CANCEL)
     local callback = dialog["OnButton"..index]
-    if callback then callback(popup, popup.data, "clicked") end
-    popup = nil
+    if not callback then return end
+    callback(popup, popup.data, "clicked")
+    if index ~= 3 then popup = nil end
 end
 local methods = {}
 local mt = { __index = methods }
@@ -368,6 +370,7 @@ click("Remove")
 assert(popup.name == "Dreamfoil" and popup.group == "Raid Potion Mats")
 assert(popup.dialog.button1 == "Group Only" and popup.dialog.button2 == "Stop Watching")
 decide(3)
+assert(not popup, "Cancel should close the removal dialog")
 assert(FMWWatchlist == twoGroups)
 click("Remove")
 decide(1)
