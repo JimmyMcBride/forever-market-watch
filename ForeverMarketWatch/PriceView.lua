@@ -234,7 +234,7 @@ function View.Settings(parent, text, button, editBox, changed)
     panel:SetAllPoints()
     local pages, buttons, active = {}, {}, nil
     local builders = { Prices = priceSettings, History = FMW.LocalHistory.Settings,
-        Alerts = FMW.Alerts.Settings, Companion = FMW.Companion.Settings }
+        Alerts = FMW.Alerts.Settings, ["Loot Advisor"] = FMW.Advisor.Settings, Companion = FMW.Companion.Settings }
     function panel:UpdateInfo()
         if active and active.UpdateInfo then active:UpdateInfo() end
     end
@@ -246,9 +246,9 @@ function View.Settings(parent, text, button, editBox, changed)
         for name, tab in pairs(buttons) do tab:SetEnabled(name ~= label) end
         self:UpdateInfo()
     end
-    for index, label in ipairs({"Prices", "History", "Alerts", "Companion"}) do
+    for index, label in ipairs({"Prices", "History", "Alerts", "Loot Advisor", "Companion"}) do
         local name = label
-        buttons[name] = button(panel, name, 16 + (index-1)*190, -421, 178, function() panel:Select(name) end)
+        buttons[name] = button(panel, name, 16 + (index-1)*152, -421, 143, function() panel:Select(name) end)
     end
     panel:Select("Prices")
     return panel

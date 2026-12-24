@@ -1,4 +1,4 @@
-# Forever Market Watch — v0.6.8 (beta candidate)
+# Forever Market Watch — v0.6.9 (beta candidate)
 
 For **WoW Forever, interface 16001**. Use the standalone addon ZIP for in-game pricing, watch groups, history and alerts. No desktop download or other addon is required.
 
@@ -15,7 +15,18 @@ Copy the inner `ForeverMarketWatch` folder into `_forever_/Interface/AddOns/` an
 3. Hover a price to see its source, age and supply. Open an item and enter a quantity for a purchase estimate. Estimates use the cheapest unit prices first and include required whole stacks. They do not guarantee the cheapest possible combination of stacks or place orders.
 4. Open **Price settings** or `/fmw settings`. Automatic scanning on AH open defaults off. Browsing updates default on. Both settings are independent.
 
-### Vendor deals
+## Loot Advisor
+
+When a drop needs a bag slot, a green outline means an eligible stack is worth less. Open Blizzard bags and hover the outlined loot icon to compare. Green marks cheaper stacks meeting your minimum gain. Pulsing gold marks the cheapest. The tooltip shows the estimated gain from replacing that entire stack. You always decide what to keep. Market Watch never deletes items or accepts a prompt.
+
+- Works without an active farm. In `/fmw settings` → **Loot Advisor**, toggle **Loot Advisor** or set **Minimum gain (silver)**. Zero allows any positive gain.
+- Press **Ctrl + Alt** while hovering an open bag slot to protect or unprotect that item ID account-wide.
+- Candidates include unbound consumables, trade goods, poor junk and poor equipment. Locked, bound, quest, rare or better, unidentified and protected items are excluded. Protect anything you need for personal use. Custom bag or loot frames may not show outlines.
+- The same vendor and AH rules apply to both stacks. A missing AH price can underestimate an item. Check the tooltip before deleting anything. No advice appears when the loot fits existing stacks or a compatible empty slot.
+
+Uses Market Watch’s maximum quote age, verified market prices and vendor fallback. Low demand or more than four days of stock uses vendor value. No farm session or desktop sync is required. If you used Forever Grind 0.5.0, keep both addons enabled on first login after upgrading. Advisor imports the toggle, minimum gain, protected items, AH toggle and cut once. Grind’s session estimates keep their own price source.
+
+## Vendor deals
 
 Choose **Watchlist → Vendor deals** or type `/fmw vendor`. Use **Scan AH** at an auctioneer to refresh prices. **Recheck** compares existing quotes with vendor sell prices again, including newly cached items.
 
@@ -55,7 +66,7 @@ Use one watcher at a time. The Linux-first Python 3.10+ utility provides US Norm
    python3 fmw.py sync
    ```
    Replace the quoted path with your actual path. If WoW is installed using Wine/Lutris/Bottles, find the folder inside its prefix. Do not point at `_retail_` or `_classic_`.
-3. Restart WoW after installing v0.6.8 so WoW reads its updated addon file list. Enable Forever Market Watch on the character selection screen if needed. Open the Auction House and select **Market Watch**. Use `/fmw` to open the same tools away from the Auction House. Click **Reload UI** in the watchlist footer or **Price settings → Companion** and confirm, or use `/reload` to load new hourly prices and history after a sync. This reloads the entire game UI. In Forever Companion, enable **Settings → Alerts → Reload reminders** for an optional desktop notification. **Open dashboard** shows the saved watchlist in Companion.
+3. Restart WoW after installing v0.6.9 so WoW reads its updated addon file list. Enable Forever Market Watch on the character selection screen if needed. Open the Auction House and select **Market Watch**. Use `/fmw` to open the same tools away from the Auction House. Click **Reload UI** in the watchlist footer or **Price settings → Companion** and confirm, or use `/reload` to load new hourly prices and history after a sync. This reloads the entire game UI. In Forever Companion, enable **Settings → Alerts → Reload reminders** for an optional desktop notification. **Open dashboard** shows the saved watchlist in Companion.
 4. Start hourly monitoring with `python3 fmw.py watch`. Keep that terminal running. It checks immediately, then hourly; a local cache prevents repeat API requests within an hour. For US snapshots, starting the watcher around :25 past the hour is generally useful. The public provider is not guaranteed to publish on that minute.
 5. Optional: open the desktop dashboard using `xdg-open "${XDG_STATE_HOME:-$HOME/.local/state}/forever-market-watch/dashboard.html"`. It refreshes the local file every 5 minutes. `python3 fmw.py status` shows its path and last snapshot timestamp.
 
@@ -139,7 +150,7 @@ Use **Watch** or **Add to group** from the history window. The latest market sna
 
 ## Validation and status
 
-Run `python3 tools/check.py --tag v0.6.8` on Linux with Python 3.10+ and Lua 5.1. This builds and tests `dist/ForeverMarketWatch-0.6.8.zip` and its SHA-256 sidecar. The standalone ZIP includes only the game addon, empty feed stubs, artwork, license and credits.
+Run `python3 tools/check.py --tag v0.6.9` on Linux with Python 3.10+ and Lua 5.1. This builds and tests `dist/ForeverMarketWatch-0.6.9.zip` and its SHA-256 sidecar. The standalone ZIP includes only the game addon, empty feed stubs, artwork, license and credits.
 
 Run `FMW_TEST_STANDALONE=1 lua5.1 test_watchlist.lua` for a clean manifest load. Run `lua5.1 test_history.lua --benchmark` for the 30-day history simulation. The other Phase 2 suites are `test_alerts.lua`, `test_api.lua` and `test_companion.lua`.
 

@@ -87,6 +87,7 @@ methods.IsVisible = methods.IsShown
 function methods:SetEnabled(enabled) self.enabled = enabled end
 function methods:GetScript(name) return self.scripts[name] end
 function methods:SetScript(name, script) self.scripts[name] = script end
+function methods:UnregisterEvent(event) self.events[event] = nil end
 function methods:RegisterEvent(event)
     self.events = self.events or {}
     self.events[event] = true
@@ -250,6 +251,7 @@ if standalone then
     watch = addon.Watchlist
 else
     assert(loadfile("ForeverMarketWatch/MarketWatch.lua"))("ForeverMarketWatch", addon)
+assert(loadfile("ForeverMarketWatch/Advisor.lua"))("ForeverMarketWatch", addon)
 end
 fire("ADDON_LOADED", "ForeverMarketWatch")
 
@@ -685,7 +687,9 @@ end
 assert(loadfile("ForeverMarketWatch/LivePrice.lua"))("ForeverMarketWatch", addon)
 assert(loadfile("ForeverMarketWatch/PriceHistory.lua"))("ForeverMarketWatch", addon)
 assert(loadfile("ForeverMarketWatch/MarketWatch.lua"))("ForeverMarketWatch", addon)
+assert(loadfile("ForeverMarketWatch/Advisor.lua"))("ForeverMarketWatch", addon)
 fire("ADDON_LOADED", "ForeverMarketWatch")
+fire("PLAYER_LOGIN")
 assert(loadfile("ForeverMarketWatch/Transactions.lua"))("ForeverMarketWatch", addon)
 assert(loadfile("ForeverMarketWatch/TransactionsView.lua"))("ForeverMarketWatch", addon)
 if os.getenv("FMW_TEST_EUI") then
@@ -896,6 +900,17 @@ assert(#FMWTransactions.characters[player].entries == 1, "A reloaded capture mod
 -- Exercise the real settings, scan, depth estimate and passive update UI together.
 assert(scans == 0 and not FMWSettings.autoScan and FMWSettings.passive)
 click("Price settings")
+click("Loot Advisor")
+click("Loot Advisor  |cff55dd88On|r")
+assert(not FMWSettings.lootAdvisor.enabled)
+click("Loot Advisor  Off")
+click("Use AH estimates  |cff55dd88On|r")
+assert(not FMWSettings.lootAdvisor.marketWatch)
+local threshold = assert(visible("EditBox", "0"))
+threshold:SetText("4.5")
+click("Apply values")
+assert(FMWSettings.lootAdvisor.minGain == 4.5)
+click("Prices")
 click("Scan when opening the Auction House  Off")
 assert(FMWSettings.autoScan)
 click("Scan when opening the Auction House  |cff55dd88On|r")
