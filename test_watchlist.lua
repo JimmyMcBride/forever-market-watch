@@ -181,7 +181,15 @@ C_AuctionHouse = {
         return false
     end,
 }
+local shiftDown, bagClick = false, nil
+function IsShiftKeyDown() return shiftDown end
+function HandleModifiedItemClick() end
+StackSplitFrame = {
+    OpenStackSplitFrame = function(self) self.shown = true end,
+    Hide = function(self) self.shown = false end,
+}
 function hooksecurefunc(target, method, callback)
+    if target == "HandleModifiedItemClick" then bagClick = method; return end
     if method == "InsertLink" then LinkHook = callback; return end
     local original = target[method]
     target[method] = function(self, ...) original(self, ...); callback(self, ...) end
@@ -351,6 +359,33 @@ for _, term in ipairs({"rothea", "Rotheap Innard", "279537"}) do
     assert(visible("Label", "1 matches · Page 1 of 1"))
 end
 assert(FMWData.items[279537].name == "Item 279537")
+local bag = {
+    IsBagAndSlot = function() return true end,
+    IsEqualToBagAndSlot = function(_, id, slot) return id == 0 and slot == 3 end,
+}
+local bagButton = { GetBagID = function() return 0 end, GetID = function() return 3 end }
+local dreamfoil = "|cff1eff00|Hitem:13463::::::::|h[Dreamfoil]|h|r"
+search:SetText("old query")
+bagClick(dreamfoil, bag)
+assert(search:GetText() == "old query")
+shiftDown = true
+bagClick(dreamfoil, nil)
+bagClick(dreamfoil, { IsBagAndSlot = function() return false end })
+bagClick(nil, bag)
+assert(search:GetText() == "old query")
+bagClick(dreamfoil, bag)
+assert(search:GetText() == "Dreamfoil" and not search:HasFocus())
+StackSplitFrame:OpenStackSplitFrame(20, bagButton)
+assert(not StackSplitFrame.shown, "bag search should dismiss stack splitting")
+bagClick(dreamfoil, bag)
+StackSplitFrame:OpenStackSplitFrame(20, { GetBagID = function() return 1 end, GetID = bagButton.GetID })
+assert(StackSplitFrame.shown, "another bag slot should still split")
+bagClick(dreamfoil, bag)
+runTimers(0)
+StackSplitFrame:OpenStackSplitFrame(20, bagButton)
+assert(StackSplitFrame.shown, "later splits should still work")
+assert(visible("Label", "Dreamfoil |cff9da7b3#13463|r"))
+shiftDown = false
 search:SetText("dReaM")
 assert(visible("Label", "Dreamfoil |cff9da7b3#13463|r"))
 assert(visible("Label", "|cffff7777-10.0%|r"))
@@ -573,7 +608,7 @@ local function checkDots()
             assert(f.width == 8 and f.height == 8 and f.rgb[2] > f.rgb[1])
             local view = addon.PriceView
             view.Indicator(f, {status="Aging"})
-            assert(f.rgb[1] == 1 and f.rgb[2] == 219/255)
+            assert(f.rgb[1] == 1 and f.rgb[2] == 140/255 and f.rgb[3] == 26/255)
             view.Indicator(f, {status="Stale"})
             assert(f.rgb[1] == 1 and f.rgb[2] == 119/255)
             view.Indicator(f, nil)
@@ -717,11 +752,20 @@ assert(ForeverMarketWatchAPI.RegisterPage("fixture", "Fixture extension", functi
 end))
 assert(ForeverMarketWatchAPI.OpenPage("fixture"))
 local extension = assert(visible("Label", "Embedded extension"))
+shiftDown = true
+local previousQuery = search:GetText()
+bagClick(dreamfoil, bag)
+assert(search:GetText() == previousQuery)
+StackSplitFrame:OpenStackSplitFrame(20, bagButton)
+assert(StackSplitFrame.shown, "hidden search should allow stack splitting")
 assert(extension.parent.parent.scale < 1 and extension.parent.parent.parent.parent == ah)
 
 SlashCmdList.FOREVERMARKETWATCH("")
 search = assert(visible("EditBox"))
-search:SetText("Dreamfoil")
+search:SetText("old query")
+bagClick(dreamfoil, bag)
+shiftDown = false
+assert(search:GetText() == "Dreamfoil")
 openHistory("Dreamfoil |cff9da7b3#13463|r")
 assert(FMWPriceHistoryPanel.parent.parent.parent == ah)
 if EllesmereUI then
@@ -881,6 +925,53 @@ assert(scans == 1 and not visible("Button", "Scan AH").enabled)
 assert(not visible("Button", "Reload UI").enabled)
 fire("REPLICATE_ITEM_LIST_UPDATE")
 assert(not addon.Scan.Busy() and addon.Pricing.LastScan() == clock)
+do
+    local vendor = 150
+    C_Item = { GetItemInfo = function(id)
+        if id == 13463 then return "Dreamfoil", nil,nil,nil,nil,nil,nil,nil,nil,nil, vendor end
+    end }
+    local function tick()
+        for _, f in ipairs(frames) do
+            if f.scripts.OnUpdate and f:IsVisible() then f.scripts.OnUpdate(f, .1) end
+        end
+    end
+    click("Vendor deals")
+    tick()
+    assert(visible("Label", "50 copper") and visible("Label", "150 copper"))
+    assert(visible("Label", "1") and not visible("Label", "81"))
+    openHistory("Dreamfoil")
+    assert(visible("Button", "Check Live Price"))
+    addon.History.Hide()
+    for _, value in ipairs({100, 99, 0}) do
+        vendor = value
+        SlashCmdList.FOREVERMARKETWATCH("vendor")
+        tick()
+        assert(not visible("Label", "Dreamfoil"))
+    end
+    local oldData = FMWData
+    clock = clock + 1
+    FMWData = { snapshot = clock, items = {} }
+    for id = 1, 11 do FMWData.items[id] = { ask = id, listed = 999 } end
+    local cold = true
+    C_Item.GetItemInfo = function(id)
+        if id == 1 and cold then cold = false; return end
+        if id <= 11 then return "Deal " .. id, nil,nil,nil,nil,nil,nil,nil,nil,nil, 200 end
+        return "Other", nil,nil,nil,nil,nil,nil,nil,nil,nil, 0
+    end
+    click("Recheck")
+    for i = 1, 15 do tick() end
+    assert(visible("Label", "Deal 1") and not visible("Label", "Deal 11"))
+    assert(visible("Label", "--") and not visible("Label", "999"))
+    click("Next")
+    assert(visible("Label", "Deal 11") and not visible("Label", "Deal 1"))
+    FMWData.snapshot = clock - 7500
+    click("Recheck")
+    tick()
+    assert(not visible("Label", "Deal 1") and not visible("Label", "Deal 11"))
+    FMWData = oldData
+    C_Item = nil
+    click("Watchlist")
+end
 search:SetText("Dreamfoil")
 openHistory("Dreamfoil |cff9da7b3#13463|r")
 assert(visible("Label", "Large price gap"))

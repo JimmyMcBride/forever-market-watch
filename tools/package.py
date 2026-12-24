@@ -9,9 +9,10 @@ from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 ADDON = "ForeverMarketWatch"
-MODULES = """MarketData PriceHistoryData Watchlist Pricing Companion LocalHistory Alerts Scan
+MODULES = """MarketData PriceHistoryData MarketHistoryData Watchlist Pricing Companion LocalHistory Alerts Scan
 PriceView LivePrice PriceHistory PricingAPI MarketWatch Transactions TransactionsView AuctionTab""".split()
 PLACEHOLDERS = {
+    "MarketHistoryData.lua": "294351fa82057fa178801d05062536ef8a326549f76f028d18c06b8ca1213e36",
     "MarketData.lua": "860fa330c6a0dd6c3ec6d01128193c9a84ffad3c9d0075ac826b1dcc0eb7051e",
     "PriceHistoryData.lua": "f4777170848aaa78be1ad232745b910e3ede9f70f9a5d9bb27b4f8932ae0fd93",
 }

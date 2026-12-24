@@ -360,7 +360,7 @@ def main():
         shutil.copy2(source / 'Media/Icon.tga', addon / 'Media/Icon.tga')
         for f in sorted(source.iterdir(), key=lambda file: file.suffix == '.toc'):
             if f.suffix not in {'.lua', '.toc'} or f.is_symlink(): continue
-            if f.name in {'MarketData.lua', 'PriceHistoryData.lua'} and (addon/f.name).exists(): continue
+            if f.name in {'MarketData.lua', 'PriceHistoryData.lua', 'MarketHistoryData.lua'} and (addon/f.name).exists(): continue
             shutil.copy2(f,addon/f.name)
         if first_install:
             initial = {'snapshot': 0, 'market': 'US Normal Alliance', 'items': {}}

@@ -78,7 +78,7 @@ ForeverMarketWatchAPI = {
         return FMWData
     end,
     RegisterPage = function(key, label, builder)
-        if pages[key] or key == "watch" or key == "farm" or key == "settings" or key == "companion" then return false end
+        if pages[key] or key == "vendor" or key == "watch" or key == "farm" or key == "settings" or key == "companion" then return false end
         local entry = { key = key, label = label, builder = builder }
         pages[key] = entry
         pageOrder[#pageOrder + 1] = entry
@@ -344,6 +344,9 @@ local function resultItems(data)
         end
         for id, quote in pairs(data.items) do include(id, quote.name) end
         for id, name in pairs(data.catalog or {}) do include(id, name) end
+        if data ~= fallback and FMWMarketHistory and FMWMarketHistory.market == "US Normal Alliance" then
+            for id in pairs(FMWMarketHistory.daily or {}) do include(id) end
+        end
         for _, id, name in P.Items() do include(id, name) end
         for _, item in ipairs(watchlist.items) do
             if item.id then include(item.id, item.name) end
@@ -503,6 +506,128 @@ local function updateWatch(data)
     return math.min(pageSize, math.max(0, #items - first + 1))
 end
 
+local vendorView
+local function makeVendorView()
+    local root = CreateFrame("Frame", nil, panel)
+    root:SetPoint("TOPLEFT", 12, -64)
+    root:SetSize(758, 380)
+    local status = text(root, 4, -7, 620)
+    text(root, 4, -29, 748):SetText("Estimated per item. Click a name to check live prices. Verify variant and stack cost before buying.")
+    local columns = {
+        {"Item", 4, 204}, {"Buyout", 214, 110}, {"Vendor", 330, 110},
+        {"Profit", 446, 110}, {"At ask", 562, 65}, {"Price age", 635, 110},
+    }
+    for _, col in ipairs(columns) do text(root, col[2], -57, col[3]):SetText(col[1]) end
+    local rows, deals, current = {}, {}, 1
+    local render, start
+    local prev = button(root, "Previous", 552, -351, 90, function() current = current - 1; render() end)
+    local nextPage = button(root, "Next", 652, -351, 90, function() current = current + 1; render() end)
+    button(root, "Recheck", 652, 0, 90, function() start() end)
+    root.scan = text(root, 4, -358, 540)
+    for i = 1, 10 do
+        local row = CreateFrame("Button", nil, root)
+        row:SetPoint("TOPLEFT", 0, -74 - (i-1)*27)
+        row:SetSize(748, 26)
+        row.cells = {}
+        for j, col in ipairs(columns) do
+            row.cells[j] = text(row, col[2], -6, col[3])
+            row.cells[j]:SetWordWrap(false)
+        end
+        row.cells[1]:SetTextColor(.55, .80, 1)
+        row.cells[4]:SetTextColor(.33, .87, .53)
+        row:SetScript("OnClick", function()
+            FMW.History.Show(row.item, { watch = watchItem, group = groupMenu, isWatched = isWatched, format = tooltipCoin },
+                auctionHost and panel)
+        end)
+        rows[i] = row
+    end
+
+    local missing
+    render = function()
+        local count = math.max(1, math.ceil(#deals / #rows))
+        current = math.min(current, count)
+        prev:SetEnabled(current > 1)
+        nextPage:SetEnabled(current < count)
+        local message = #deals == 0 and "No deals found. Use Scan AH for current prices."
+            or ("%d vendor deals · Page %d of %d"):format(#deals, current, count)
+        if missing > 0 then message = message .. " · " .. missing .. " uncached items skipped" end
+        status:SetText(message)
+        for i, row in ipairs(rows) do
+            local item = deals[(current-1)*#rows+i]
+            row:SetShown(item ~= nil)
+            if item then
+                row.item = item
+                local cells = row.cells
+                cells[1]:SetText(safeText(item.name))
+                cells[2]:SetText(item.ask % 1 == 0 and tooltipCoin(item.ask) or ("%.2fc"):format(item.ask))
+                cells[3]:SetText(tooltipCoin(item.vendor))
+                cells[4]:SetText(item.profit % 1 == 0 and tooltipCoin(item.profit) or ("%.2fc"):format(item.profit))
+                cells[5]:SetText(tostring(item.units or "--"))
+                cells[6]:SetText(math.floor((time()-item.checked)/60) .. "m")
+            end
+        end
+    end
+
+    start = function()
+        query:ClearFocus()
+        current, deals, missing = 1, {}, 0
+        prev:SetEnabled(false)
+        nextPage:SetEnabled(false)
+        for _, row in ipairs(rows) do row:Hide() end
+        local ids, seen = {}, {}
+        for id in P.Items() do ids[#ids+1] = id; seen[id] = true end
+        if P.SnapshotCompatible() and FMWData then
+            for id in pairs(FMWData.items) do
+                if not seen[id] then ids[#ids+1] = id end
+            end
+        end
+        -- Limit item cache lookups per frame and retry cold entries once.
+        local index, retry, delay = 1, {}, 0
+        status:SetText("Checking vendor prices…")
+        root:SetScript("OnUpdate", function(_, elapsed)
+            delay = delay - elapsed
+            if delay > 0 then return end
+            for i = index, math.min(index+39, #ids) do
+                local id = ids[i]
+                local q = P.Get(id)
+                if q and not q.stale and q.price and q.price > 0 then
+                    local name, _, _, _, _, _, _, _, _, _, sell = C_Item.GetItemInfo(id)
+                    if secret(name) or not name then
+                        if retry then retry[#retry+1] = id else missing = missing + 1 end
+                    elseif not secret(sell) and type(sell) == "number" and sell > q.price then
+                        deals[#deals+1] = {id=id, name=name, ask=q.price, vendor=sell,
+                            profit=sell-q.price, units=q.units, checked=q.checked}
+                    end
+                end
+            end
+            index = index + 40
+            if index <= #ids then
+                status:SetText(("Checking vendor prices… %d / %d"):format(index-1, #ids))
+            elseif retry and #retry > 0 then
+                ids, retry, index, delay = retry, nil, 1, 1
+                status:SetText("Waiting for item data…")
+            else
+                root:SetScript("OnUpdate", nil)
+                table.sort(deals, function(a,b)
+                    if a.profit ~= b.profit then return a.profit > b.profit end
+                    return a.id < b.id
+                end)
+                render()
+            end
+        end)
+    end
+    function root:UpdateAge()
+        if self:GetScript("OnUpdate") then return end
+        local now = time()
+        for i = #deals, 1, -1 do
+            if now - deals[i].checked > FMWSettings.maxHours * 3600 then table.remove(deals, i) end
+        end
+        render()
+    end
+    root.Start = start
+    return root
+end
+
 function FMW.FitMarketPanel()
     if not panel then return end
     local wide = pages[mode] and mode ~= "transactions"
@@ -530,14 +655,17 @@ refresh = function(preserve)
     for _, tab in ipairs(tabs) do tab:Hide() end
     if not preserve then groupName:Hide(); createGroup:Hide() end
     settingsPanel:SetShown(mode == "settings")
+    if mode == "vendor" and not vendorView then vendorView = makeVendorView() end
+    if vendorView then vendorView:SetShown(mode == "vendor") end
     updateScan()
     local watchRows = 0
     for _, entry in pairs(pages) do
         if entry.frame then entry.frame:SetShown(entry == extension) end
     end
-    scroll:SetShown(not extension and mode ~= "settings")
+    scroll:SetShown(not extension and mode ~= "settings" and mode ~= "vendor")
     FMW.FitMarketPanel()
     if mode == "settings" then return end
+    if mode == "vendor" then vendorView.Start(); return end
     if extension then
         if not extension.frame then
             extension.frame = CreateFrame("Frame", nil, panel)
@@ -602,7 +730,7 @@ function FMW.ShowMarketPanel(host)
         button(panel, "Watchlist", 12, -32, 94, function() selectMode("watch") end)
         button(panel, "Farming", 112, -32, 87, function() selectMode("farm") end)
         scanButton = button(panel, "Scan AH", 431, -32, 94, function()
-            if mode ~= "watch" then selectMode("watch") end
+            if mode ~= "watch" and mode ~= "vendor" then selectMode("watch") end
             FMW.Scan.Start()
         end)
         button(panel, "Price settings", 531, -32, 116, function() settingsPanel:Select("Prices"); selectMode("settings") end)
@@ -669,8 +797,34 @@ function FMW.ShowMarketPanel(host)
                 end
             end)
         end
+        if HandleModifiedItemClick then
+            local searchedSlot
+            local function clearSearchSlot() searchedSlot = nil end
+            hooksecurefunc("HandleModifiedItemClick", function(link, location)
+                clearSearchSlot()
+                if not query:IsVisible() or not IsShiftKeyDown() then return end
+                if not location or not location.IsBagAndSlot or not location:IsBagAndSlot() then return end
+                if type(link) ~= "string" or secret(link) then return end
+                local item = itemFromLink(link)
+                if not item then return end
+                query:SetText(item.name)
+                searchedSlot = location
+                C_Timer.After(0, clearSearchSlot)
+            end)
+            -- Blizzard opens the split dialog after the modified-click hook returns.
+            if StackSplitFrame and StackSplitFrame.OpenStackSplitFrame then
+                hooksecurefunc(StackSplitFrame, "OpenStackSplitFrame", function(frame, _, owner)
+                    if not searchedSlot or not owner or not owner.GetBagID then return end
+                    if searchedSlot:IsEqualToBagAndSlot(owner:GetBagID(), owner:GetID()) then
+                        clearSearchSlot()
+                        frame:Hide()
+                    end
+                end)
+            end
+        end
         controls.query = query
-        controls.hint = text(panel,370,-102,170); controls.hint:SetText("or paste an item link")
+        controls.hint = text(panel,362,-102,66); controls.hint:SetText("or link")
+        controls.vendor = button(panel, "Vendor deals", 428, -95, 119, function() selectMode("vendor") end)
         groupName = editBox(panel,555,-95,125); groupName:SetMaxLetters(24)
         local function addGroup()
             local name = strtrim(groupName:GetText())
@@ -795,7 +949,7 @@ SlashCmdList.FOREVERMARKETWATCH=function(msg)
         if not item then print("Usage: /fmw add [item link]"); return end
         show("watch")
         watchItem(item, group)
-    elseif msg=="farm" or msg=="settings" then
+    elseif msg=="vendor" or msg=="farm" or msg=="settings" then
         show(msg)
         if msg == "settings" then settingsPanel:Select("Prices") end
     elseif msg=="companion" then
@@ -803,7 +957,7 @@ SlashCmdList.FOREVERMARKETWATCH=function(msg)
         settingsPanel:Select("Companion")
     elseif pages[msg] then show(msg)
     elseif msg=="" or msg=="watch" then show("watch")
-    else print("/fmw | /fmw settings | /fmw add [item link] | /fmw farm | /fmw status | /fmw diagnostics | /fmw tooltip") end
+    else print("/fmw | /fmw settings | /fmw add [item link] | /fmw vendor | /fmw farm | /fmw status | /fmw diagnostics | /fmw tooltip") end
 end
 
 updateScan = function()
@@ -813,6 +967,7 @@ updateScan = function()
     progress:SetShown(mode == "watch" and fraction ~= nil)
     if fraction then progress:SetSize(math.max(1, fraction * 740), 3) end
     if mode == "settings" then settingsPanel:UpdateInfo() end
+    if mode == "vendor" then vendorView.scan:SetText(message or "") end
     if mode ~= "watch" then return end
     local info, last, snapshot = View.MarketInfo()
     local companion = FMW.Companion.HasSnapshot()
@@ -836,7 +991,14 @@ pricesChanged = function(clockOnly)
     if not clockOnly then catalog = nil; FMW.NotifyPrices() end
     if panel and panel:IsVisible() then
         local owner = hoveredPrice
-        if mode == "watch" or mode == "farm" then refresh(true) else updateScan() end
+        if mode == "vendor" and clockOnly then
+            vendorView:UpdateAge()
+            updateScan()
+        elseif mode == "watch" or mode == "farm" or mode == "vendor" then
+            refresh(true)
+        else
+            updateScan()
+        end
         if owner and owner:IsVisible() and (GameTooltip:IsOwned(owner) or (owner.IsMouseOver and owner:IsMouseOver())) then
             owner:GetScript("OnEnter")(owner)
         end

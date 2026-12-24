@@ -6,6 +6,14 @@ FMW.History = History
 local day, hour = 86400, 3600
 local ranges = { { "24H", 1 }, { "7D", 7 }, { "30D", 30 }, { "90D", 90 } }
 
+-- Expand only the selected item. Ages are relative to the archive's own snapshot.
+local function marketSeries(id, interval)
+    local data = FMWMarketHistory
+    if not data or data.formatVersion ~= 1 or data.market ~= "US Normal Alliance" or not data.snapshot then return end
+    local rows = interval == day and data.daily or data.hourly
+    return rows and rows[id]
+end
+
 function History.Series(id, range, data, archive, now)
     local snapshot = (data and data.snapshot or 0)
     local finish = snapshot > 0 and snapshot or now
@@ -13,6 +21,17 @@ function History.Series(id, range, data, archive, now)
     if interval == day then finish = math.floor(finish / day) * day end
     local start = finish - ranges[range][2] * day + (interval == day and day or 0)
     local points = {}
+    local packed = marketSeries(id, interval)
+    if packed then
+        local last = math.floor(FMWMarketHistory.snapshot / interval)
+        for age, value in packed:gmatch("(%d+):([^,]+),") do
+            local bucket, price = last - tonumber(age), tonumber(value)
+            local stamp = bucket * interval
+            if stamp >= start and stamp <= finish and price and price > 0 then
+                points[bucket] = { stamp, price }
+            end
+        end
+    end
     local history = archive and archive[id]
     for _, point in ipairs(history and history[interval == day and "daily" or "hourly"] or {}) do
         local stamp, price = point[1], point[2]
@@ -69,7 +88,8 @@ local button = FMW.PriceView.Button
 
 local function companionAvailable()
     return item.id and P.SnapshotCompatible() and P.Key(item.id, item.link) == item.id
-        and (FMWData and FMWData.items[item.id] or FMWPriceHistory and FMWPriceHistory[item.id])
+        and (FMWData and FMWData.items[item.id] or FMWPriceHistory and FMWPriceHistory[item.id]
+            or marketSeries(item.id, day) or marketSeries(item.id, hour))
 end
 
 local function observation(point)
@@ -118,7 +138,7 @@ local function draw()
     else
         series, start, finish, interval = History.Series(item.id, range, FMWData, FMWPriceHistory, time())
         source:SetText((interval == day and "Daily" or "Hourly") .. " · US Normal Alliance")
-        empty:SetText("Keep the item watched and reload after the companion syncs.")
+        empty:SetText("No prices in this range. Sync Companion and reload.")
     end
     local dateFormat = range == 1 and "!%b %d %H:%M" or "!%b %d"
     leftDate:SetText(date(dateFormat, start))

@@ -1,12 +1,13 @@
 ## Interface: 16001
 ## Title: Forever Market Watch
 ## Notes: Live auction prices, scans and watchlists. Optional US Normal Alliance data from auctionhouse.tk.gg.
-## Version: 0.6.5
+## Version: 0.6.8
 ## IconTexture: Interface\AddOns\ForeverMarketWatch\Media\Icon
 ## OptionalDeps: EllesmereUI
 ## SavedVariables: FMWSettings, FMWWatchlist, FMWTransactions, FMWPrices, FMWLocalHistory
 MarketData.lua
 PriceHistoryData.lua
+MarketHistoryData.lua
 Watchlist.lua
 Pricing.lua
 Companion.lua

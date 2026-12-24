@@ -99,7 +99,7 @@ local sources = { scan = "Full scan", search = "Item search", snapshot = "Hourly
 local function color(r, g, b)
     return { r / 255, g / 255, b / 255, text = ("|cff%02x%02x%02x"):format(r, g, b) }
 end
-local colors = { Fresh = color(85, 221, 136), Aging = color(255, 219, 85), Stale = color(255, 119, 119) }
+local colors = { Fresh = color(85, 221, 136), Aging = color(255, 140, 26), Stale = color(255, 119, 119) }
 
 function View.Age(stamp)
     local seconds = math.max(0, time() - stamp)

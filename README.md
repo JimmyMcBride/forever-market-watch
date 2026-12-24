@@ -1,4 +1,4 @@
-# Forever Market Watch — v0.6.5 (beta candidate)
+# Forever Market Watch — v0.6.8 (beta candidate)
 
 For **WoW Forever, interface 16001**. Use the standalone addon ZIP for in-game pricing, watch groups, history and alerts. No desktop download or other addon is required.
 
@@ -8,12 +8,18 @@ Market Watch automatically matches EllesmereUI when it is active. With Ellesmere
 
 ## In-game quick start
 
-Copy the inner `ForeverMarketWatch` folder into `_forever_/Interface/AddOns/` and restart WoW. When upgrading a companion installation, preserve the generated `MarketData.lua` and `PriceHistoryData.lua` files or sync again. Live pricing works without Python or a desktop app.
+Copy the inner `ForeverMarketWatch` folder into `_forever_/Interface/AddOns/` and restart WoW. When upgrading a companion installation, preserve the generated `MarketData.lua`, `PriceHistoryData.lua` and `MarketHistoryData.lua` files or sync again. Live pricing works without Python or a desktop app.
 
 1. Open **Auction House → Market Watch → Scan AH** for a full update. The footer shows progress, the last successful scan, item count and any cooldown. Stay at the auctioneer and avoid other searches until the scan finishes. If no listings arrive within 10 seconds or the listing batch is unusable, Market Watch tries the paged AH summary. During the 15-minute full-scan cooldown, click **Scan AH** to request a summary directly. Automatic scans wait for another eligible opening. Summary prices show the minimum and total supply, with no estimate of quantity at the minimum or bulk cost. Groups containing your auctions are skipped. An interruption preserves previous quotes.
 2. Browse an item in Blizzard's auction UI or Auctionator. A matching complete search refreshes that item automatically. Cached views, partial results and hovers do not trigger extra queries. For an explicit refresh, open an item and select **Check Live Price**.
 3. Hover a price to see its source, age and supply. Open an item and enter a quantity for a purchase estimate. Estimates use the cheapest unit prices first and include required whole stacks. They do not guarantee the cheapest possible combination of stacks or place orders.
 4. Open **Price settings** or `/fmw settings`. Automatic scanning on AH open defaults off. Browsing updates default on. Both settings are independent.
+
+### Vendor deals
+
+Choose **Watchlist → Vendor deals** or type `/fmw vendor`. Use **Scan AH** at an auctioneer to refresh prices. **Recheck** compares existing quotes with vendor sell prices again, including newly cached items.
+
+Deals rank by estimated profit per item (vendor sell price minus lowest buyout). **At ask** shows units at that price when known. A dash means the source only reports a minimum. Expired quotes and items without a known sell price are skipped. Click an item and use **Check Live Price** before buying. Equipment prices can include different variants. Verify the exact item's sell price and the full stack cost. Buy and sell manually.
 
 ### Reading prices
 
@@ -49,7 +55,7 @@ Use one watcher at a time. The Linux-first Python 3.10+ utility provides US Norm
    python3 fmw.py sync
    ```
    Replace the quoted path with your actual path. If WoW is installed using Wine/Lutris/Bottles, find the folder inside its prefix. Do not point at `_retail_` or `_classic_`.
-3. Restart WoW after installing v0.6.5 so WoW reads its updated addon file list. Enable Forever Market Watch on the character selection screen if needed. Open the Auction House and select **Market Watch**. Use `/fmw` to open the same tools away from the Auction House. Click **Reload UI** in the watchlist footer or **Price settings → Companion** and confirm, or use `/reload` to load new hourly prices and history after a sync. This reloads the entire game UI. In Forever Companion, enable **Settings → Alerts → Reload reminders** for an optional desktop notification. **Open dashboard** shows the saved watchlist in Companion.
+3. Restart WoW after installing v0.6.8 so WoW reads its updated addon file list. Enable Forever Market Watch on the character selection screen if needed. Open the Auction House and select **Market Watch**. Use `/fmw` to open the same tools away from the Auction House. Click **Reload UI** in the watchlist footer or **Price settings → Companion** and confirm, or use `/reload` to load new hourly prices and history after a sync. This reloads the entire game UI. In Forever Companion, enable **Settings → Alerts → Reload reminders** for an optional desktop notification. **Open dashboard** shows the saved watchlist in Companion.
 4. Start hourly monitoring with `python3 fmw.py watch`. Keep that terminal running. It checks immediately, then hourly; a local cache prevents repeat API requests within an hour. For US snapshots, starting the watcher around :25 past the hour is generally useful. The public provider is not guaranteed to publish on that minute.
 5. Optional: open the desktop dashboard using `xdg-open "${XDG_STATE_HOME:-$HOME/.local/state}/forever-market-watch/dashboard.html"`. It refreshes the local file every 5 minutes. `python3 fmw.py status` shows its path and last snapshot timestamp.
 
@@ -110,6 +116,8 @@ Projected net gold/hour = sum(units/hour × current lowest ask × (1 − AH cut)
 
 ## Price history and methodology
 
+For unwatched items, enable **Settings → General → Market-wide history** in Forever Companion 0.3.0 or newer. This optional archive builds from each US Normal Alliance snapshot after you turn it on. Search by item name or ID, click the item and select **Companion** to see up to seven days of hourly and 90 days of daily prices. Restart WoW after upgrading the addon and use `/reload` after subsequent syncs. Turning the option off deletes the optional archive and preserves watchlist history.
+
 In the Auction House, select the **Market Watch** tab, click an item name, and choose **Check Live Price** in the item detail. Complete listings show the lowest unit buyout, units at that price and check time. For fixed-level materials, an unfiltered exact-name search with one complete, unowned result can update the minimum directly. If the manual item query gets no response after five seconds, Market Watch can request one fresh summary for that item. **AH summary** shows the minimum and total listed quantity. Only full listings support a purchase estimate. Equipment links use available item level and suffix information. **All variants** is general context and cannot supply an exact variant estimate.
 
 Choose **Companion** when matching data is loaded for **24H**, **7D**, **30D**, and **90D** charts. Hover the chart for the exact date and price. The shorter views plot hourly lowest asks. The longer views plot each UTC day's last listed ask. The percentage shows the move between the first and last available quotes in the selected range. Blank stretches have no recorded quote.
@@ -131,7 +139,7 @@ Use **Watch** or **Add to group** from the history window. The latest market sna
 
 ## Validation and status
 
-Run `python3 tools/check.py --tag v0.6.5` on Linux with Python 3.10+ and Lua 5.1. This builds and tests `dist/ForeverMarketWatch-0.6.5.zip` and its SHA-256 sidecar. The standalone ZIP includes only the game addon, empty feed stubs, artwork, license and credits.
+Run `python3 tools/check.py --tag v0.6.8` on Linux with Python 3.10+ and Lua 5.1. This builds and tests `dist/ForeverMarketWatch-0.6.8.zip` and its SHA-256 sidecar. The standalone ZIP includes only the game addon, empty feed stubs, artwork, license and credits.
 
 Run `FMW_TEST_STANDALONE=1 lua5.1 test_watchlist.lua` for a clean manifest load. Run `lua5.1 test_history.lua --benchmark` for the 30-day history simulation. The other Phase 2 suites are `test_alerts.lua`, `test_api.lua` and `test_companion.lua`.
 

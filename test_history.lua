@@ -242,3 +242,21 @@ if arg and arg[1] == "--benchmark" then
     reload()
     assert(not next(FMWLocalHistory))
 end
+
+-- Unwatched market history expands one item at a time and preserves gaps.
+do
+    local t = 20000 * day + 120
+    local snapshot = { snapshot = t, items = {} }
+    FMWMarketHistory = { formatVersion = 1, market = "US Normal Alliance", snapshot = t,
+        hourly = { [9876] = "50:88,2:99,0:120," }, daily = { [9876] = "85:70,8:90,0:120," } }
+    local series = FMW.History.Series(9876, 1, snapshot, {}, t)
+    assert(#series == 2 and series[1][1] == t-120-2*hour and series[2][2] == 120)
+    assert(#FMW.History.Series(9876, 2, snapshot, nil, t) == 3)
+    assert(#FMW.History.Series(9876, 3, snapshot, nil, t) == 2)
+    assert(#FMW.History.Series(9876, 4, snapshot, nil, t) == 3)
+    local watched = { [9876] = { hourly = { { t-2*hour, 105 } } } }
+    assert(FMW.History.Series(9876, 1, snapshot, watched, t)[1][2] == 105)
+    FMWMarketHistory.market = "other"
+    assert(#FMW.History.Series(9876, 1, snapshot, nil, t) == 0)
+    FMWMarketHistory = nil
+end
